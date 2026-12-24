@@ -10,6 +10,7 @@ A Paper plugin that turns a compass into a teleport menu. Right-click the compas
 - **Costs in items**: each point can cost any items, e.g. 2 diamonds. They are taken when you teleport, and given back if another plugin blocks the teleport
 - **Players make their own points**: at their position or at coordinates, with a limit per player
 - **Compass for new players**: everyone gets a compass on their first join; anyone can get a new one with a command
+- **Bound to its player**: the compass can't be dropped, stored, used for crafting or lost on death, so nobody can farm free compasses. `/warpmenu dismiss` puts it away when you need the slot
 - **English and German** texts, chosen by each player's game language and editable in the config
 
 ## Requirements
@@ -58,7 +59,8 @@ The points are saved in `plugins/WarpCompass/warps.yml`.
 | Command | Permission | Description |
 |---|---|---|
 | `/warpmenu` | `warpcompass.use` (everyone) | Opens the menu |
-| `/warpmenu compass` | `warpcompass.use` (everyone) | Gives you a new teleport compass, if you have none |
+| `/warpmenu compass` | `warpcompass.use` (everyone) | Gives you a teleport compass, if you have none |
+| `/warpmenu dismiss` | `warpcompass.use` (everyone) | Removes your teleport compass to free the slot. Get it back with `/warpmenu compass` |
 | `/warpmenu set <name> [x y z] [free \| <item> <amount> ...]` | `warpcompass.create` (everyone) | Creates a point, or moves one of your own. Without a cost a new point is free and a moved one keeps its cost |
 | `/warpmenu cost <name> <item> <amount>` | creator or `warpcompass.admin` | Sets how many of one item a point costs. `0` removes that item from the cost |
 | `/warpmenu cost <name> free` | creator or `warpcompass.admin` | Makes a point free |

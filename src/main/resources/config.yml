@@ -27,6 +27,8 @@ messages:
     missing-cost: "<red>You still need: <items>"
     got-compass: "<green>Here is your teleport compass."
     has-compass: "<gray>You already have a teleport compass."
+    dismissed-compass: "<green>Compass put away. Get it back any time with /warpmenu compass."
+    no-compass: "<gray>You don't have a teleport compass."
     created: "<green>Point <name> created."
     created-free: "<green>Point <name> created. It is free; set a cost with /warpmenu cost <name> <item> <amount>."
     moved: "<green>Point <name> moved."
@@ -43,7 +45,8 @@ messages:
     players-only: "Only players can use this command."
     usage: |-
       <gray>/warpmenu – open the menu
-      /warpmenu compass – get a new compass
+      /warpmenu compass – get your compass
+      /warpmenu dismiss – put your compass away
       /warpmenu set <name> [x y z] [free | <item> <amount> ...] – create or move a point
       /warpmenu cost <name> <item> <amount> – set a cost (0 removes it)
       /warpmenu cost <name> free – make a point free
@@ -69,6 +72,8 @@ messages:
     missing-cost: "<red>Dir fehlt noch: <items>"
     got-compass: "<green>Hier ist dein Teleport-Kompass."
     has-compass: "<gray>Du hast schon einen Teleport-Kompass."
+    dismissed-compass: "<green>Kompass weggepackt. Mit /warpmenu compass holst du ihn jederzeit zurück."
+    no-compass: "<gray>Du hast keinen Teleport-Kompass."
     created: "<green>Punkt <name> erstellt."
     created-free: "<green>Punkt <name> erstellt. Er ist kostenlos; Kosten setzt du mit /warpmenu cost <name> <Item> <Anzahl>."
     moved: "<green>Punkt <name> verschoben."
@@ -85,7 +90,8 @@ messages:
     players-only: "Nur Spieler können diesen Befehl nutzen."
     usage: |-
       <gray>/warpmenu – Menü öffnen
-      /warpmenu compass – neuen Kompass holen
+      /warpmenu compass – Kompass holen
+      /warpmenu dismiss – Kompass wegpacken
       /warpmenu set <Name> [x y z] [free | <Item> <Anzahl> ...] – Punkt erstellen oder verschieben
       /warpmenu cost <Name> <Item> <Anzahl> – Kosten setzen (0 entfernt sie)
       /warpmenu cost <Name> free – Punkt kostenlos machen

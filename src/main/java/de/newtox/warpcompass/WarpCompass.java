@@ -32,7 +32,7 @@ import java.util.function.Consumer;
 
 public final class WarpCompass extends JavaPlugin implements Listener {
 
-    private static final List<String> SUBCOMMANDS = List.of("compass", "set", "delete", "cost", "icon", "describe");
+    private static final List<String> SUBCOMMANDS = List.of("compass", "dismiss", "set", "delete", "cost", "icon", "describe");
 
     private NamespacedKey compassKey;
     private WarpStore store;
@@ -45,6 +45,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         messages = new Messages(getConfig());
         store = new WarpStore(new File(getDataFolder(), "warps.yml"), getLogger());
         Bukkit.getPluginManager().registerEvents(this, this);
+        Bukkit.getPluginManager().registerEvents(new CompassGuard(this::isCompass, this::compass), this);
     }
 
     @EventHandler
@@ -115,6 +116,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "compass" -> giveCompass(player);
+            case "dismiss" -> dismissCompass(player);
             case "set" -> setWarp(player, args);
             case "delete" -> editWarp(player, args, 2, warp -> {
                 store.remove(warp.id);
@@ -204,6 +206,18 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         }
         player.getInventory().addItem(compass(player));
         messages.send(player, "got-compass");
+    }
+
+    private void dismissCompass(Player player) {
+        boolean removed = false;
+        ItemStack[] contents = player.getInventory().getContents();
+        for (int slot = 0; slot < contents.length; slot++) {
+            if (isCompass(contents[slot])) {
+                player.getInventory().setItem(slot, null);
+                removed = true;
+            }
+        }
+        messages.send(player, removed ? "dismissed-compass" : "no-compass");
     }
 
     /**
