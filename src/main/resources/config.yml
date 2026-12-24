@@ -71,6 +71,29 @@ messages:
     till-full: "<yellow>Your inventory is full. The rest stays in your till."
     payout-on: "<green>The cost of <name> now goes to <owner>."
     payout-off: "<green>The cost of <name> now just disappears."
+    help: |-
+      <gold><bold>Teleport compass</bold>
+      <gray>Right-click your compass to open the menu and click a destination. Some points cost items; you see the cost when you hover over them.
+      Lost your compass? <aqua><click:run_command:'/warpmenu compass'>/warpmenu compass</click></aqua> · Need the slot? <aqua><click:run_command:'/warpmenu dismiss'>/warpmenu dismiss</click></aqua>
+      <yellow>More: <aqua><click:run_command:'/warpmenu help points'>[Create your own points]</click></aqua> <aqua><click:run_command:'/warpmenu help commands'>[All commands]</click></aqua>
+    help-admin-link: "<yellow>Admins: <aqua><click:run_command:'/warpmenu help admin'>[Setup and config]</click></aqua>"
+    help-points: |-
+      <gold><bold>Your own teleport points</bold>
+      <gray>1. Stand where players should arrive.
+      2. <aqua><click:suggest_command:'/warpmenu set '>/warpmenu set Name</click></aqua> creates a free point. With a cost: <white>/warpmenu set Name diamond 2</white>
+      3. Hold an item and run <white>/warpmenu icon Name</white> to use it as the icon.
+      4. <white>/warpmenu describe Name text</white> adds a description.
+      Use underscores for spaces: <white>My_Farm</white>.
+      What others pay for your points goes into your till: <aqua><click:run_command:'/warpmenu collect'>/warpmenu collect</click></aqua>. Your own points are free for you.
+      Only you and admins can change your points.
+    help-admin: |-
+      <gold><bold>WarpCompass setup</bold> <gray>(plugins/WarpCompass/config.yml, then <aqua><click:run_command:'/warpmenu reload'>/warpmenu reload</click></aqua>)
+      <yellow>give-on-first-join</yellow> <gray>new players get a compass
+      <yellow>command-opens-menu</yellow> <gray>false = only the compass opens the menu
+      <yellow>disabled-worlds</yellow> <gray>e.g. [world_nether, world_the_end] – no menu and no points there
+      <yellow>pay-creator</yellow> <gray>costs go to the creator; per point: /warpmenu payout Name off
+      <yellow>max-points-per-player</yellow> <gray>more for a group: permission warpcompass.limit.10
+      <yellow>Tips:</yellow> <gray>WorldEdit uses the compass as navigation wand – set navigation-wand.item in its config and run /tool none while holding the compass. Take essentials.warp away if you don't use Essentials warps.
     usage-admin: |-
       <gold>Admin:
       <gray>/warpmenu – open the menu without a compass
@@ -138,6 +161,29 @@ messages:
     till-full: "<yellow>Dein Inventar ist voll. Der Rest bleibt in deiner Kasse."
     payout-on: "<green>Die Kosten für <name> gehen jetzt an <owner>."
     payout-off: "<green>Die Kosten für <name> verschwinden jetzt einfach."
+    help: |-
+      <gold><bold>Teleport-Kompass</bold>
+      <gray>Rechtsklick mit dem Kompass öffnet das Menü, dann ein Ziel anklicken. Manche Punkte kosten Items, das siehst du, wenn du mit der Maus darauf zeigst.
+      Kompass weg? <aqua><click:run_command:'/warpmenu compass'>/warpmenu compass</click></aqua> · Platz gebraucht? <aqua><click:run_command:'/warpmenu dismiss'>/warpmenu dismiss</click></aqua>
+      <yellow>Mehr: <aqua><click:run_command:'/warpmenu help points'>[Eigene Punkte anlegen]</click></aqua> <aqua><click:run_command:'/warpmenu help commands'>[Alle Befehle]</click></aqua>
+    help-admin-link: "<yellow>Admins: <aqua><click:run_command:'/warpmenu help admin'>[Einrichtung und Config]</click></aqua>"
+    help-points: |-
+      <gold><bold>Eigene Teleportpunkte</bold>
+      <gray>1. Stell dich dorthin, wo man ankommen soll.
+      2. <aqua><click:suggest_command:'/warpmenu set '>/warpmenu set Name</click></aqua> legt einen kostenlosen Punkt an. Mit Kosten: <white>/warpmenu set Name diamond 2</white>
+      3. Item in die Hand nehmen und <white>/warpmenu icon Name</white> – das wird das Symbol.
+      4. <white>/warpmenu describe Name Text</white> setzt eine Beschreibung.
+      Leerzeichen schreibst du als Unterstrich: <white>Meine_Farm</white>.
+      Was andere für deine Punkte zahlen, landet in deiner Kasse: <aqua><click:run_command:'/warpmenu collect'>/warpmenu collect</click></aqua>. Deine eigenen Punkte sind für dich kostenlos.
+      Ändern können deine Punkte nur du und Admins.
+    help-admin: |-
+      <gold><bold>WarpCompass einrichten</bold> <gray>(plugins/WarpCompass/config.yml, danach <aqua><click:run_command:'/warpmenu reload'>/warpmenu reload</click></aqua>)
+      <yellow>give-on-first-join</yellow> <gray>neue Spieler bekommen einen Kompass
+      <yellow>command-opens-menu</yellow> <gray>false = nur der Kompass öffnet das Menü
+      <yellow>disabled-worlds</yellow> <gray>z. B. [world_nether, world_the_end] – dort kein Menü und keine Punkte
+      <yellow>pay-creator</yellow> <gray>Kosten gehen an den Ersteller; pro Punkt: /warpmenu payout Name off
+      <yellow>max-points-per-player</yellow> <gray>mehr für eine Gruppe: Recht warpcompass.limit.10
+      <yellow>Tipps:</yellow> <gray>WorldEdit nutzt den Kompass als Navigationsstab – in dessen Config navigation-wand.item ändern und mit dem Kompass in der Hand /tool none eingeben. Nutzt ihr keine Essentials-Warps, nehmt essentials.warp weg.
     usage-admin: |-
       <gold>Admin:
       <gray>/warpmenu – Menü ohne Kompass öffnen

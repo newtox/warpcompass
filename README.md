@@ -77,7 +77,7 @@ The points are saved in `plugins/WarpCompass/warps.yml`, the uncollected payment
 | `/warpmenu payout <name> on\|off` | creator or `warpcompass.admin` | Whether the cost of a point goes to its creator (`on`) or just disappears (`off`), e.g. for server points |
 | `/warpmenu delete <name>` | creator or `warpcompass.admin` | Deletes a point. Payments in the creator's till are kept |
 | `/warpmenu reload` | `warpcompass.admin` | Reloads the config and texts |
-| `/warpmenu help` | everyone | Shows the commands; admins also see theirs |
+| `/warpmenu help [points\|commands\|admin]` | everyone (`admin`: `warpcompass.admin`) | In-game guide with clickable links: how to use the compass, how to create points, all commands, and for admins the config and setup tips |
 
 `/wm` is a short alias. `warpcompass.admin` is given to operators by default and allows changing every point.
 

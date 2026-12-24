@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 
 public final class WarpCompass extends JavaPlugin implements Listener {
 
-    private static final List<String> SUBCOMMANDS = List.of("compass", "dismiss", "collect", "set", "rename", "delete", "cost", "icon", "describe", "payout", "reload");
+    private static final List<String> SUBCOMMANDS = List.of("compass", "dismiss", "collect", "set", "rename", "delete", "cost", "icon", "describe", "payout", "reload", "help");
 
     private NamespacedKey compassKey;
     private WarpStore store;
@@ -147,6 +147,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
                 messages.send(player, "described", Messages.text("name", warp.name));
             });
             case "reload" -> reload(player);
+            case "help" -> help(player, args.length > 1 ? args[1] : "");
             default -> {
                 messages.send(player, "usage");
                 if (player.hasPermission("warpcompass.admin")) {
@@ -163,6 +164,9 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             return startingWith(SUBCOMMANDS, args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
+        if (args.length == 2 && sub.equals("help")) {
+            return startingWith(sender.hasPermission("warpcompass.admin") ? List.of("points", "commands", "admin") : List.of("points", "commands"), args[1]);
+        }
         if (args.length == 3 && sub.equals("payout")) {
             return startingWith(List.of("on", "off"), args[2]);
         }
@@ -445,6 +449,27 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         warp.icon = held;
         store.save();
         messages.send(player, "icon-set", Messages.text("name", warp.name));
+    }
+
+    /** Shows a guide page. Without a page it shows the start page with links to the others. */
+    private void help(Player player, String page) {
+        boolean admin = player.hasPermission("warpcompass.admin");
+        switch (page.toLowerCase(Locale.ROOT)) {
+            case "points" -> messages.send(player, "help-points");
+            case "commands" -> {
+                messages.send(player, "usage");
+                if (admin) {
+                    messages.send(player, "usage-admin");
+                }
+            }
+            case "admin" -> messages.send(player, admin ? "help-admin" : "no-permission");
+            default -> {
+                messages.send(player, "help");
+                if (admin) {
+                    messages.send(player, "help-admin-link");
+                }
+            }
+        }
     }
 
     private void reload(Player player) {
