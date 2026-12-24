@@ -36,6 +36,8 @@ Stand where players should arrive and run:
 /warpmenu icon Mobfarm
 ```
 
+Names are one word; write spaces as underscores, e.g. `Villager_Trade`. The menu shows them as spaces.
+
 The cost comes after the name, as pairs of item and amount, e.g. `diamond 2 iron_ingot 5`. Leave it out or write `free` for a free point. `icon` uses the item in your main hand.
 
 Instead of your position you can give coordinates before the cost: `/warpmenu set Mobfarm -2300 64 -1700 diamond 2`. The point is then placed in the world you are in.
@@ -47,30 +49,52 @@ Instead of your position you can give coordinates before the cost: `/warpmenu se
 | Option | Default | Description |
 |---|---|---|
 | `give-on-first-join` | `true` | Give new players a teleport compass on their first join |
-| `max-points-per-player` | `3` | How many points one player may create. Players with `warpcompass.admin` have no limit |
+| `command-opens-menu` | `false` | Let `/warpmenu` without arguments open the menu. If `false`, only the compass opens it; players with `warpcompass.admin` can always use the command |
+| `disabled-worlds` | `[]` | Worlds where the compass and the menu don't work and no points can be created, e.g. `[world_nether, world_the_end]` |
+| `max-points-per-player` | `3` | How many points one player may create. A permission like `warpcompass.limit.10` raises it; players with `warpcompass.admin` have no limit |
 | `messages.<language>.<key>` | see config | All texts, in [MiniMessage](https://docs.advntr.dev/minimessage/format.html) format |
 
 Texts are picked by the player's game language (`en`, `de`, …). Players with a language that isn't listed, and the console, get `en`. To add a language, copy the `en` block, name it after the language code (e.g. `fr`) and translate it.
 
-The points are saved in `plugins/WarpCompass/warps.yml`.
+The points are saved in `plugins/WarpCompass/warps.yml`. After changing the config, run `/warpmenu reload`; no restart is needed.
 
 ## Commands and permissions
 
 | Command | Permission | Description |
 |---|---|---|
-| `/warpmenu` | `warpcompass.use` (everyone) | Opens the menu |
+| `/warpmenu` | `warpcompass.use` (everyone) | Opens the menu, if `command-opens-menu` is on or you have `warpcompass.admin` |
 | `/warpmenu compass` | `warpcompass.use` (everyone) | Gives you a teleport compass, if you have none |
 | `/warpmenu dismiss` | `warpcompass.use` (everyone) | Removes your teleport compass to free the slot. Get it back with `/warpmenu compass` |
 | `/warpmenu set <name> [x y z] [free \| <item> <amount> ...]` | `warpcompass.create` (everyone) | Creates a point, or moves one of your own. Without a cost a new point is free and a moved one keeps its cost |
+| `/warpmenu rename <name> <new name>` | creator or `warpcompass.admin` | Renames a point. Creator, place, cost, icon and description stay the same |
 | `/warpmenu cost <name> <item> <amount>` | creator or `warpcompass.admin` | Sets how many of one item a point costs. `0` removes that item from the cost |
 | `/warpmenu cost <name> free` | creator or `warpcompass.admin` | Makes a point free |
 | `/warpmenu icon <name>` | creator or `warpcompass.admin` | Uses the item in your main hand as the icon |
 | `/warpmenu describe <name> <text>` | creator or `warpcompass.admin` | Sets the description shown in the menu |
 | `/warpmenu delete <name>` | creator or `warpcompass.admin` | Deletes a point |
+| `/warpmenu reload` | `warpcompass.admin` | Reloads the config and texts |
+| `/warpmenu help` | everyone | Shows the commands; admins also see theirs |
 
 `/wm` is a short alias. `warpcompass.admin` is given to operators by default and allows changing every point.
 
+| Permission | Default | Description |
+|---|---|---|
+| `warpcompass.use` | everyone | Use the compass and the menu, get and put away the compass |
+| `warpcompass.create` | everyone | Create points and change your own |
+| `warpcompass.limit.<number>` | nobody | Allows that many points instead of `max-points-per-player`. The highest one counts |
+| `warpcompass.admin` | op | Change and delete every point, no point limit, open the menu with the command, `/warpmenu reload` |
+
 Only plain items count as payment, so a renamed or enchanted item is never used up by accident.
+
+## Setup tips
+
+**Teleporting out of the Nether or the End.** If players should walk back from there, add the worlds to `disabled-worlds`. They then get a message instead of the menu, and can't create points there either. With LuckPerms you can do the same per world (`/lp group default permission set warpcompass.use false world=world_nether`), but players get no message then.
+
+**WorldEdit.** WorldEdit uses the compass as its navigation wand: left-click jumps, right-click goes through walls. This only affects players with WorldEdit permissions, but for them the teleport compass does both. Set `navigation-wand.item` in `plugins/WorldEdit/config.yml` to an item nobody uses, e.g. `minecraft:structure_void`, and run `/worldedit reload`. Players who already used WorldEdit keep the old binding in their session: they hold the compass once and run `/tool none`.
+
+**EssentialsX warps.** Essentials has its own warps (`/warp`, `/warps`). If you use WarpCompass instead, take away `essentials.warp` and `essentials.warp.list` so players don't see two warp systems.
+
+**More points for some players.** Give a group a permission like `warpcompass.limit.10`, e.g. `/lp group vip permission set warpcompass.limit.10 true`.
 
 ## Development
 
@@ -100,6 +124,7 @@ To try a build without releasing, start the *Release* workflow manually under *A
 src/main/
 ├── java/de/newtox/warpcompass/
 │   ├── WarpCompass.java   plugin entry, compass, commands, teleporting
+│   ├── CompassGuard.java  keeps the compass bound to its player
 │   ├── WarpMenu.java      the chest menu
 │   ├── WarpStore.java     loads and saves the points
 │   ├── Warp.java          one teleport point

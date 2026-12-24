@@ -57,7 +57,7 @@ final class WarpMenu implements InventoryHolder {
     private static ItemStack icon(Player player, Warp warp, Messages messages) {
         ItemStack item = new ItemStack(warp.icon);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(messages.get(player, "menu-point", Messages.text("name", warp.name)));
+        meta.displayName(messages.get(player, "menu-point", Messages.text("name", warp.displayName())));
 
         List<Component> lore = new ArrayList<>();
         if (!warp.description.isBlank()) {

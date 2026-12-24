@@ -18,6 +18,7 @@ import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.permissions.PermissionAttachmentInfo;
 import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
@@ -32,7 +33,7 @@ import java.util.function.Consumer;
 
 public final class WarpCompass extends JavaPlugin implements Listener {
 
-    private static final List<String> SUBCOMMANDS = List.of("compass", "dismiss", "set", "delete", "cost", "icon", "describe");
+    private static final List<String> SUBCOMMANDS = List.of("compass", "dismiss", "set", "rename", "delete", "cost", "icon", "describe", "reload");
 
     private NamespacedKey compassKey;
     private WarpStore store;
@@ -67,7 +68,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         // Stops the click from also using the block, e.g. binding the compass to a lodestone.
         event.setCancelled(true);
         Player player = event.getPlayer();
-        if (player.hasPermission("warpcompass.use")) {
+        if (player.hasPermission("warpcompass.use") && !inDisabledWorld(player)) {
             openMenu(player, 0);
         }
     }
@@ -110,8 +111,16 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             messages.send(sender, "players-only");
             return true;
         }
+        if (args.length == 0 && inDisabledWorld(player)) {
+            return true;
+        }
         if (args.length == 0) {
-            openMenu(player, 0);
+            // Admins can always open it, e.g. to check points without a compass.
+            if (getConfig().getBoolean("command-opens-menu") || player.hasPermission("warpcompass.admin")) {
+                openMenu(player, 0);
+            } else {
+                messages.send(player, "use-compass");
+            }
             return true;
         }
         switch (args[0].toLowerCase(Locale.ROOT)) {
@@ -122,6 +131,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
                 store.remove(warp.id);
                 messages.send(player, "deleted", Messages.text("name", warp.name));
             });
+            case "rename" -> editWarp(player, args, 3, warp -> renameWarp(player, warp, args[2]));
             case "cost" -> editWarp(player, args, 3, warp -> setCost(player, warp, args));
             case "icon" -> editWarp(player, args, 2, warp -> setIcon(player, warp));
             case "describe" -> editWarp(player, args, 2, warp -> {
@@ -129,7 +139,13 @@ public final class WarpCompass extends JavaPlugin implements Listener {
                 store.save();
                 messages.send(player, "described", Messages.text("name", warp.name));
             });
-            default -> messages.send(player, "usage");
+            case "reload" -> reload(player);
+            default -> {
+                messages.send(player, "usage");
+                if (player.hasPermission("warpcompass.admin")) {
+                    messages.send(player, "usage-admin");
+                }
+            }
         }
         return true;
     }
@@ -140,7 +156,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             return startingWith(SUBCOMMANDS, args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
-        if (args.length == 2 && List.of("delete", "cost", "icon", "describe").contains(sub)) {
+        if (args.length == 2 && List.of("rename", "delete", "cost", "icon", "describe").contains(sub)) {
             List<String> names = new ArrayList<>();
             for (Warp warp : store.all()) {
                 if (canEdit(sender, warp)) {
@@ -188,7 +204,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         warp.cost.forEach((material, amount) -> player.getInventory().removeItem(new ItemStack(material, amount)));
         player.teleportAsync(warp.location).thenAccept(success -> {
             if (success) {
-                messages.send(player, "teleported", Messages.text("name", warp.name));
+                messages.send(player, "teleported", Messages.text("name", warp.displayName()));
             } else {
                 // Gives the cost back if another plugin blocked the teleport.
                 warp.cost.forEach((material, amount) -> player.getInventory().addItem(new ItemStack(material, amount)));
@@ -234,6 +250,9 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             messages.send(player, "usage");
             return;
         }
+        if (inDisabledWorld(player)) {
+            return;
+        }
         String name = args[1];
         String id = name.toLowerCase(Locale.ROOT);
         Warp existing = store.get(id);
@@ -241,7 +260,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             messages.send(player, "name-taken", Messages.text("name", existing.name));
             return;
         }
-        int limit = getConfig().getInt("max-points-per-player");
+        int limit = limit(player);
         if (existing == null && !player.hasPermission("warpcompass.admin") && store.countOwnedBy(player.getUniqueId()) >= limit) {
             messages.send(player, "limit-reached", Messages.text("limit", String.valueOf(limit)));
             return;
@@ -345,6 +364,20 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         messages.send(player, "cost-set", Messages.text("name", warp.name));
     }
 
+    /** Gives a point a new name and keeps its creator, place, cost, icon and description. */
+    private void renameWarp(Player player, Warp warp, String newName) {
+        String newId = newName.toLowerCase(Locale.ROOT);
+        Warp taken = store.get(newId);
+        if (taken != null && taken != warp) {
+            messages.send(player, "name-taken", Messages.text("name", taken.name));
+            return;
+        }
+        String oldName = warp.name;
+        store.remove(warp.id);
+        store.put(new Warp(newId, newName, warp.owner, warp.ownerName, warp.location, warp.icon, warp.description, warp.cost));
+        messages.send(player, "renamed", Messages.text("old", oldName), Messages.text("name", newName));
+    }
+
     private void setIcon(Player player, Warp warp) {
         Material held = player.getInventory().getItemInMainHand().getType();
         if (held.isAir()) {
@@ -354,6 +387,41 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         warp.icon = held;
         store.save();
         messages.send(player, "icon-set", Messages.text("name", warp.name));
+    }
+
+    private void reload(Player player) {
+        if (!player.hasPermission("warpcompass.admin")) {
+            messages.send(player, "no-permission");
+            return;
+        }
+        reloadConfig();
+        messages = new Messages(getConfig());
+        messages.send(player, "reloaded");
+    }
+
+    /** @return The highest warpcompass.limit.<number> permission of the player, or the limit from the config. */
+    private int limit(Player player) {
+        int limit = getConfig().getInt("max-points-per-player");
+        for (PermissionAttachmentInfo permission : player.getEffectivePermissions()) {
+            String name = permission.getPermission();
+            if (permission.getValue() && name.startsWith("warpcompass.limit.")) {
+                try {
+                    limit = Math.max(limit, Integer.parseInt(name.substring("warpcompass.limit.".length())));
+                } catch (NumberFormatException ignored) {
+                    // Not a number, e.g. a wildcard; the other limits still count.
+                }
+            }
+        }
+        return limit;
+    }
+
+    /** Tells the player and returns true if teleport points are switched off in their world. */
+    private boolean inDisabledWorld(Player player) {
+        if (!getConfig().getStringList("disabled-worlds").contains(player.getWorld().getName())) {
+            return false;
+        }
+        messages.send(player, "disabled-world");
+        return true;
     }
 
     private boolean canEdit(CommandSender sender, Warp warp) {

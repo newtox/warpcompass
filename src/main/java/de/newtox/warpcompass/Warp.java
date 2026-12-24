@@ -30,6 +30,11 @@ final class Warp {
         this.cost = new LinkedHashMap<>(cost);
     }
 
+    /** Commands take one word per name, so players write spaces as underscores. */
+    String displayName() {
+        return name.replace('_', ' ');
+    }
+
     boolean isFree() {
         return cost.isEmpty();
     }
