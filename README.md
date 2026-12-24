@@ -8,6 +8,7 @@ A Paper plugin that turns a compass into a teleport menu. Right-click the compas
 
 - **Compass menu**: right-click the teleport compass to see all points with their description, creator and cost
 - **Costs in items**: each point can cost any items, e.g. 2 diamonds. They are taken when you teleport, and given back if another plugin blocks the teleport
+- **Earn from your points**: the cost goes to the point's creator, who collects it with `/warpmenu collect`. Build a farm or a trading hall and let others pay to visit. Creators travel to their own points for free
 - **Players make their own points**: at their position or at coordinates, with a limit per player
 - **Compass for new players**: everyone gets a compass on their first join; anyone can get a new one with a command
 - **Bound to its player**: the compass can't be dropped, stored, used for crafting or lost on death, so nobody can farm free compasses. `/warpmenu dismiss` puts it away when you need the slot
@@ -51,12 +52,13 @@ Instead of your position you can give coordinates before the cost: `/warpmenu se
 | `give-on-first-join` | `true` | Give new players a teleport compass on their first join |
 | `command-opens-menu` | `false` | Let `/warpmenu` without arguments open the menu. If `false`, only the compass opens it; players with `warpcompass.admin` can always use the command |
 | `disabled-worlds` | `[]` | Worlds where the compass and the menu don't work and no points can be created, e.g. `[world_nether, world_the_end]` |
+| `pay-creator` | `true` | Give the cost of a teleport to the point's creator. If `false`, the cost just disappears. Single points can be switched off with `/warpmenu payout <name> off` |
 | `max-points-per-player` | `3` | How many points one player may create. A permission like `warpcompass.limit.10` raises it; players with `warpcompass.admin` have no limit |
 | `messages.<language>.<key>` | see config | All texts, in [MiniMessage](https://docs.advntr.dev/minimessage/format.html) format |
 
 Texts are picked by the player's game language (`en`, `de`, …). Players with a language that isn't listed, and the console, get `en`. To add a language, copy the `en` block, name it after the language code (e.g. `fr`) and translate it.
 
-The points are saved in `plugins/WarpCompass/warps.yml`. After changing the config, run `/warpmenu reload`; no restart is needed.
+The points are saved in `plugins/WarpCompass/warps.yml`, the uncollected payments in `tills.yml`. After changing the config, run `/warpmenu reload`; no restart is needed.
 
 ## Commands and permissions
 
@@ -65,13 +67,15 @@ The points are saved in `plugins/WarpCompass/warps.yml`. After changing the conf
 | `/warpmenu` | `warpcompass.use` (everyone) | Opens the menu, if `command-opens-menu` is on or you have `warpcompass.admin` |
 | `/warpmenu compass` | `warpcompass.use` (everyone) | Gives you a teleport compass, if you have none |
 | `/warpmenu dismiss` | `warpcompass.use` (everyone) | Removes your teleport compass to free the slot. Get it back with `/warpmenu compass` |
+| `/warpmenu collect` | `warpcompass.use` (everyone) | Gives you what other players paid for your points. What doesn't fit into your inventory stays in your till |
 | `/warpmenu set <name> [x y z] [free \| <item> <amount> ...]` | `warpcompass.create` (everyone) | Creates a point, or moves one of your own. Without a cost a new point is free and a moved one keeps its cost |
 | `/warpmenu rename <name> <new name>` | creator or `warpcompass.admin` | Renames a point. Creator, place, cost, icon and description stay the same |
 | `/warpmenu cost <name> <item> <amount>` | creator or `warpcompass.admin` | Sets how many of one item a point costs. `0` removes that item from the cost |
 | `/warpmenu cost <name> free` | creator or `warpcompass.admin` | Makes a point free |
 | `/warpmenu icon <name>` | creator or `warpcompass.admin` | Uses the item in your main hand as the icon |
 | `/warpmenu describe <name> <text>` | creator or `warpcompass.admin` | Sets the description shown in the menu |
-| `/warpmenu delete <name>` | creator or `warpcompass.admin` | Deletes a point |
+| `/warpmenu payout <name> on\|off` | creator or `warpcompass.admin` | Whether the cost of a point goes to its creator (`on`) or just disappears (`off`), e.g. for server points |
+| `/warpmenu delete <name>` | creator or `warpcompass.admin` | Deletes a point. Payments in the creator's till are kept |
 | `/warpmenu reload` | `warpcompass.admin` | Reloads the config and texts |
 | `/warpmenu help` | everyone | Shows the commands; admins also see theirs |
 
@@ -110,8 +114,8 @@ The plugin lands in `build/libs/WarpCompass-<version>.jar`. You need a JDK 25; G
 2. Tag and push:
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.1.1
+git push origin v1.1.1
 ```
 
 GitHub Actions builds the plugin and publishes the release with generated notes.
@@ -127,6 +131,7 @@ src/main/
 │   ├── CompassGuard.java  keeps the compass bound to its player
 │   ├── WarpMenu.java      the chest menu
 │   ├── WarpStore.java     loads and saves the points
+│   ├── TillStore.java     keeps the payments until creators collect them
 │   ├── Warp.java          one teleport point
 │   └── Messages.java      texts per game language
 └── resources/

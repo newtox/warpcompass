@@ -33,10 +33,11 @@ import java.util.function.Consumer;
 
 public final class WarpCompass extends JavaPlugin implements Listener {
 
-    private static final List<String> SUBCOMMANDS = List.of("compass", "dismiss", "set", "rename", "delete", "cost", "icon", "describe", "reload");
+    private static final List<String> SUBCOMMANDS = List.of("compass", "dismiss", "collect", "set", "rename", "delete", "cost", "icon", "describe", "payout", "reload");
 
     private NamespacedKey compassKey;
     private WarpStore store;
+    private TillStore tills;
     private Messages messages;
 
     @Override
@@ -45,6 +46,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         compassKey = new NamespacedKey(this, "compass");
         messages = new Messages(getConfig());
         store = new WarpStore(new File(getDataFolder(), "warps.yml"), getLogger());
+        tills = new TillStore(new File(getDataFolder(), "tills.yml"), getLogger());
         Bukkit.getPluginManager().registerEvents(this, this);
         Bukkit.getPluginManager().registerEvents(new CompassGuard(this::isCompass, this::compass), this);
     }
@@ -54,6 +56,9 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         Player player = event.getPlayer();
         if (!player.hasPlayedBefore() && getConfig().getBoolean("give-on-first-join")) {
             player.getInventory().addItem(compass(player));
+        }
+        if (!tills.isEmpty(player.getUniqueId())) {
+            messages.send(player, "till-waiting");
         }
     }
 
@@ -126,6 +131,8 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         switch (args[0].toLowerCase(Locale.ROOT)) {
             case "compass" -> giveCompass(player);
             case "dismiss" -> dismissCompass(player);
+            case "collect" -> collect(player);
+            case "payout" -> editWarp(player, args, 3, warp -> setPayout(player, warp, args[2]));
             case "set" -> setWarp(player, args);
             case "delete" -> editWarp(player, args, 2, warp -> {
                 store.remove(warp.id);
@@ -156,7 +163,10 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             return startingWith(SUBCOMMANDS, args[0]);
         }
         String sub = args[0].toLowerCase(Locale.ROOT);
-        if (args.length == 2 && List.of("rename", "delete", "cost", "icon", "describe").contains(sub)) {
+        if (args.length == 3 && sub.equals("payout")) {
+            return startingWith(List.of("on", "off"), args[2]);
+        }
+        if (args.length == 2 && List.of("rename", "delete", "cost", "icon", "describe", "payout").contains(sub)) {
             List<String> names = new ArrayList<>();
             for (Warp warp : store.all()) {
                 if (canEdit(sender, warp)) {
@@ -185,13 +195,17 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             messages.send(player, "no-points");
             return;
         }
-        player.openInventory(new WarpMenu(player, store.all(), page, messages).getInventory());
+        player.openInventory(new WarpMenu(player, store.all(), page, messages, getConfig().getBoolean("pay-creator")).getInventory());
     }
 
-    /** Takes the cost from the player's inventory and teleports them, or tells them what is missing. */
+    /**
+     * Takes the cost from the player's inventory and teleports them, or tells them what is missing.
+     * The creator travels to their own points for free; everyone else's payment goes to the creator's till.
+     */
     private void teleport(Player player, Warp warp) {
+        Map<Material, Integer> cost = warp.isOwner(player.getUniqueId()) ? Map.of() : Map.copyOf(warp.cost);
         List<Component> missing = new ArrayList<>();
-        for (Map.Entry<Material, Integer> entry : warp.cost.entrySet()) {
+        for (Map.Entry<Material, Integer> entry : cost.entrySet()) {
             // Only plain items count, so a renamed or enchanted item is never used up by accident.
             if (!player.getInventory().containsAtLeast(new ItemStack(entry.getKey()), entry.getValue())) {
                 missing.add(Component.text(entry.getValue() + "× ").append(Component.translatable(entry.getKey().translationKey())));
@@ -201,13 +215,20 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             messages.send(player, "missing-cost", Messages.component("items", Component.join(JoinConfiguration.commas(true), missing)));
             return;
         }
-        warp.cost.forEach((material, amount) -> player.getInventory().removeItem(new ItemStack(material, amount)));
+        cost.forEach((material, amount) -> player.getInventory().removeItem(new ItemStack(material, amount)));
         player.teleportAsync(warp.location).thenAccept(success -> {
             if (success) {
                 messages.send(player, "teleported", Messages.text("name", warp.displayName()));
+                if (!cost.isEmpty() && warp.payout && getConfig().getBoolean("pay-creator")) {
+                    tills.add(warp.owner, cost);
+                    Player owner = Bukkit.getPlayer(warp.owner);
+                    if (owner != null) {
+                        messages.send(owner, "till-paid", Messages.text("player", player.getName()), Messages.text("name", warp.displayName()));
+                    }
+                }
             } else {
                 // Gives the cost back if another plugin blocked the teleport.
-                warp.cost.forEach((material, amount) -> player.getInventory().addItem(new ItemStack(material, amount)));
+                cost.forEach((material, amount) -> player.getInventory().addItem(new ItemStack(material, amount)));
                 messages.send(player, "teleport-failed");
             }
         });
@@ -222,6 +243,43 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         }
         player.getInventory().addItem(compass(player));
         messages.send(player, "got-compass");
+    }
+
+    /** Gives the player what fits of their till. The rest stays in the till. */
+    private void collect(Player player) {
+        Map<Material, Integer> till = tills.get(player.getUniqueId());
+        if (till.isEmpty()) {
+            messages.send(player, "till-empty");
+            return;
+        }
+        for (Material material : List.copyOf(till.keySet())) {
+            int left = till.get(material);
+            while (left > 0) {
+                int stack = Math.min(left, material.getMaxStackSize());
+                int notGiven = player.getInventory().addItem(new ItemStack(material, stack)).values().stream().mapToInt(ItemStack::getAmount).sum();
+                left -= stack - notGiven;
+                if (notGiven > 0) {
+                    break;
+                }
+            }
+            if (left > 0) {
+                till.put(material, left);
+            } else {
+                till.remove(material);
+            }
+        }
+        tills.save();
+        messages.send(player, till.isEmpty() ? "till-collected" : "till-full");
+    }
+
+    private void setPayout(Player player, Warp warp, String value) {
+        if (!value.equalsIgnoreCase("on") && !value.equalsIgnoreCase("off")) {
+            messages.send(player, "usage");
+            return;
+        }
+        warp.payout = value.equalsIgnoreCase("on");
+        store.save();
+        messages.send(player, warp.payout ? "payout-on" : "payout-off", Messages.text("name", warp.name), Messages.text("owner", warp.ownerName));
     }
 
     private void dismissCompass(Player player) {

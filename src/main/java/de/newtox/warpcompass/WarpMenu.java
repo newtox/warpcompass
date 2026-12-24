@@ -24,7 +24,7 @@ final class WarpMenu implements InventoryHolder {
     private final List<Warp> shown;
     final int page;
 
-    WarpMenu(Player player, List<Warp> warps, int page, Messages messages) {
+    WarpMenu(Player player, List<Warp> warps, int page, Messages messages, boolean payCreator) {
         int pages = Math.max(1, (warps.size() + PAGE_SIZE - 1) / PAGE_SIZE);
         this.page = Math.clamp(page, 0, pages - 1);
         this.shown = warps.subList(this.page * PAGE_SIZE, Math.min(warps.size(), (this.page + 1) * PAGE_SIZE));
@@ -34,7 +34,7 @@ final class WarpMenu implements InventoryHolder {
         this.inventory = Bukkit.createInventory(this, rows * 9, messages.get(player, "menu-title"));
 
         for (int slot = 0; slot < shown.size(); slot++) {
-            inventory.setItem(slot, icon(player, shown.get(slot), messages));
+            inventory.setItem(slot, icon(player, shown.get(slot), messages, payCreator));
         }
         if (this.page > 0) {
             inventory.setItem(PREVIOUS_SLOT, button(Material.ARROW, messages.get(player, "menu-previous")));
@@ -54,7 +54,7 @@ final class WarpMenu implements InventoryHolder {
         return inventory;
     }
 
-    private static ItemStack icon(Player player, Warp warp, Messages messages) {
+    private static ItemStack icon(Player player, Warp warp, Messages messages, boolean payCreator) {
         ItemStack item = new ItemStack(warp.icon);
         ItemMeta meta = item.getItemMeta();
         meta.displayName(messages.get(player, "menu-point", Messages.text("name", warp.displayName())));
@@ -67,6 +67,8 @@ final class WarpMenu implements InventoryHolder {
         lore.add(Component.empty());
         if (warp.isFree()) {
             lore.add(messages.get(player, "menu-free"));
+        } else if (warp.isOwner(player.getUniqueId())) {
+            lore.add(messages.get(player, "menu-free-own"));
         } else {
             lore.add(messages.get(player, "menu-cost"));
             for (Map.Entry<Material, Integer> entry : warp.cost.entrySet()) {
@@ -74,6 +76,9 @@ final class WarpMenu implements InventoryHolder {
                 lore.add(messages.get(player, "menu-cost-line",
                     Messages.text("amount", String.valueOf(entry.getValue())),
                     Messages.component("item", Component.translatable(entry.getKey().translationKey()))));
+            }
+            if (payCreator && warp.payout) {
+                lore.add(messages.get(player, "menu-paid-to", Messages.text("owner", warp.ownerName)));
             }
         }
         lore.add(Component.empty());

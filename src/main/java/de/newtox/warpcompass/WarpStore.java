@@ -70,6 +70,7 @@ final class WarpStore {
             section.set("pitch", warp.location.getPitch());
             section.set("icon", warp.icon.name());
             section.set("description", warp.description);
+            section.set("payout", warp.payout);
             ConfigurationSection cost = section.createSection("cost");
             warp.cost.forEach((material, amount) -> cost.set(material.name(), amount));
         }
@@ -103,9 +104,11 @@ final class WarpStore {
                     }
                 }
             }
-            warps.put(id, new Warp(id, section.getString("name", id), UUID.fromString(section.getString("owner")),
+            Warp warp = new Warp(id, section.getString("name", id), UUID.fromString(section.getString("owner")),
                 section.getString("owner-name", "?"), location, icon == null ? Material.ENDER_PEARL : icon,
-                section.getString("description", ""), cost));
+                section.getString("description", ""), cost);
+            warp.payout = section.getBoolean("payout", true);
+            warps.put(id, warp);
         }
     }
 }

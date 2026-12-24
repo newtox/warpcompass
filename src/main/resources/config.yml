@@ -10,6 +10,10 @@ command-opens-menu: false
 # e.g. to make players walk back from the Nether: [world_nether, world_the_end]
 disabled-worlds: []
 
+# Give the cost of a teleport to the point's creator. They collect it with /warpmenu collect.
+# Can be switched off for single points with /warpmenu payout <name> off; the cost then just disappears.
+pay-creator: true
+
 # How many points one player may create. Players with warpcompass.admin have no limit.
 # A permission like warpcompass.limit.10 raises the limit for single players or groups.
 max-points-per-player: 3
@@ -29,6 +33,8 @@ messages:
     menu-free: "<green>Free"
     menu-cost: "<yellow>Cost:"
     menu-cost-line: "<gray>  <amount>× <item>"
+    menu-free-own: "<green>Free for you, it's your point"
+    menu-paid-to: "<dark_gray>Goes to <owner>"
     menu-click: "<aqua>Click to teleport"
     menu-previous: "<yellow>Previous page"
     menu-next: "<yellow>Next page"
@@ -58,6 +64,13 @@ messages:
     no-permission: "<red>You are not allowed to do that."
     players-only: "Only players can use this command."
     reloaded: "<green>WarpCompass config reloaded."
+    till-waiting: "<gold>Players paid for your teleport points. Collect it with /warpmenu collect."
+    till-paid: "<gold><player> used your point <name>. Collect the payment with /warpmenu collect."
+    till-empty: "<gray>Your till is empty."
+    till-collected: "<green>You collected everything from your till."
+    till-full: "<yellow>Your inventory is full. The rest stays in your till."
+    payout-on: "<green>The cost of <name> now goes to <owner>."
+    payout-off: "<green>The cost of <name> now just disappears."
     usage-admin: |-
       <gold>Admin:
       <gray>/warpmenu – open the menu without a compass
@@ -67,12 +80,14 @@ messages:
       <gold>Teleport compass – right-click it to open the menu.
       <gray>/warpmenu compass – get your compass
       /warpmenu dismiss – put your compass away
+      /warpmenu collect – collect what others paid for your points
       /warpmenu set <name> [x y z] [free | <item> <amount> ...] – create or move a point
       /warpmenu rename <name> <new name> – rename a point
       /warpmenu cost <name> <item> <amount> – set a cost (0 removes it)
       /warpmenu cost <name> free – make a point free
       /warpmenu icon <name> – use the held item as icon
       /warpmenu describe <name> <text> – set the description
+      /warpmenu payout <name> on|off – who gets the cost: you or nobody
       /warpmenu delete <name> – delete a point
       Only the creator of a point can change it.
   de:
@@ -85,6 +100,8 @@ messages:
     menu-free: "<green>Kostenlos"
     menu-cost: "<yellow>Kosten:"
     menu-cost-line: "<gray>  <amount>× <item>"
+    menu-free-own: "<green>Für dich kostenlos, es ist dein Punkt"
+    menu-paid-to: "<dark_gray>Geht an <owner>"
     menu-click: "<aqua>Klicken zum Teleportieren"
     menu-previous: "<yellow>Vorherige Seite"
     menu-next: "<yellow>Nächste Seite"
@@ -114,6 +131,13 @@ messages:
     no-permission: "<red>Das darfst du nicht."
     players-only: "Nur Spieler können diesen Befehl nutzen."
     reloaded: "<green>WarpCompass-Config neu geladen."
+    till-waiting: "<gold>Spieler haben für deine Teleportpunkte bezahlt. Abholen mit /warpmenu collect."
+    till-paid: "<gold><player> hat deinen Punkt <name> benutzt. Abholen mit /warpmenu collect."
+    till-empty: "<gray>Deine Kasse ist leer."
+    till-collected: "<green>Du hast alles aus deiner Kasse abgeholt."
+    till-full: "<yellow>Dein Inventar ist voll. Der Rest bleibt in deiner Kasse."
+    payout-on: "<green>Die Kosten für <name> gehen jetzt an <owner>."
+    payout-off: "<green>Die Kosten für <name> verschwinden jetzt einfach."
     usage-admin: |-
       <gold>Admin:
       <gray>/warpmenu – Menü ohne Kompass öffnen
@@ -123,11 +147,13 @@ messages:
       <gold>Teleport-Kompass – Rechtsklick öffnet das Menü.
       <gray>/warpmenu compass – Kompass holen
       /warpmenu dismiss – Kompass wegpacken
+      /warpmenu collect – Bezahlung für deine Punkte abholen
       /warpmenu set <Name> [x y z] [free | <Item> <Anzahl> ...] – Punkt erstellen oder verschieben
       /warpmenu rename <Name> <neuer Name> – Punkt umbenennen
       /warpmenu cost <Name> <Item> <Anzahl> – Kosten setzen (0 entfernt sie)
       /warpmenu cost <Name> free – Punkt kostenlos machen
       /warpmenu icon <Name> – Item in der Hand als Symbol nehmen
       /warpmenu describe <Name> <Text> – Beschreibung setzen
+      /warpmenu payout <Name> on|off – Kosten an dich oder an niemanden
       /warpmenu delete <Name> – Punkt löschen
       Ändern kann einen Punkt nur, wer ihn erstellt hat.

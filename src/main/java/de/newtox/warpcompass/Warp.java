@@ -18,6 +18,8 @@ final class Warp {
     Material icon;
     String description;
     final Map<Material, Integer> cost;
+    // Off for points whose cost should just disappear, e.g. server points.
+    boolean payout = true;
 
     Warp(String id, String name, UUID owner, String ownerName, Location location, Material icon, String description, Map<Material, Integer> cost) {
         this.id = id;
@@ -33,6 +35,10 @@ final class Warp {
     /** Commands take one word per name, so players write spaces as underscores. */
     String displayName() {
         return name.replace('_', ' ');
+    }
+
+    boolean isOwner(UUID player) {
+        return owner.equals(player);
     }
 
     boolean isFree() {
