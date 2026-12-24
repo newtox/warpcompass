@@ -54,9 +54,19 @@ Instead of your position you can give coordinates before the cost: `/warpmenu se
 | `disabled-worlds` | `[]` | Worlds where the compass and the menu don't work and no points can be created, e.g. `[world_nether, world_the_end]` |
 | `pay-creator` | `true` | Give the cost of a teleport to the point's creator. If `false`, the cost just disappears. Single points can be switched off with `/warpmenu payout <name> off` |
 | `max-points-per-player` | `3` | How many points one player may create. A permission like `warpcompass.limit.10` raises it; players with `warpcompass.admin` have no limit |
-| `messages.<language>.<key>` | see config | All texts, in [MiniMessage](https://docs.advntr.dev/minimessage/format.html) format |
 
-Texts are picked by the player's game language (`en`, `de`, …). Players with a language that isn't listed, and the console, get `en`. To add a language, copy the `en` block, name it after the language code (e.g. `fr`) and translate it.
+### Texts
+
+All texts come in English and German and are picked by the player's game language. Players with another language, and the console, get English. They use the [MiniMessage](https://docs.advntr.dev/minimessage/format.html) format.
+
+The plugin writes its texts to `plugins/WarpCompass/messages-default.yml` on every start. Don't edit that file. To change a text, copy just that line, with its language, into `plugins/WarpCompass/messages.yml`:
+
+```yaml
+de:
+  no-points: "<gray>Hier gibt's noch nichts."
+```
+
+Then run `/warpmenu reload`. Texts you didn't copy keep updating with the plugin. To add a language, copy the whole `en` block into `messages.yml` and rename it, e.g. to `fr`.
 
 The points are saved in `plugins/WarpCompass/warps.yml`, the uncollected payments in `tills.yml`. After changing the config, run `/warpmenu reload`; no restart is needed.
 
@@ -136,7 +146,8 @@ src/main/
 │   └── Messages.java      texts per game language
 └── resources/
     ├── plugin.yml
-    └── config.yml
+    ├── config.yml
+    └── messages.yml
 ```
 
 ## Contributing

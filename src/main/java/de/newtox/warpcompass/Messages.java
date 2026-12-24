@@ -6,7 +6,7 @@ import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import net.kyori.adventure.text.minimessage.tag.resolver.TagResolver;
 import org.bukkit.command.CommandSender;
-import org.bukkit.configuration.file.FileConfiguration;
+import org.bukkit.configuration.ConfigurationSection;
 import org.bukkit.entity.Player;
 
 /** Picks the text for each player in the language their game is set to. */
@@ -14,20 +14,27 @@ final class Messages {
 
     private static final String FALLBACK = "en";
 
-    private final FileConfiguration config;
+    private final ConfigurationSection custom;
+    private final ConfigurationSection defaults;
 
-    Messages(FileConfiguration config) {
-        this.config = config;
+    /**
+     * @param custom Texts the server owner changed. They win over the defaults.
+     * @param defaults The texts shipped with the plugin.
+     */
+    Messages(ConfigurationSection custom, ConfigurationSection defaults) {
+        this.custom = custom;
+        this.defaults = defaults;
     }
 
     /**
-     * Builds a text from the config. Placeholders like <name> are filled with the given components,
+     * Builds a text in the receiver's language. Placeholders like <name> are filled with the given components,
      * so names that players typed can't inject formatting.
      */
     Component get(CommandSender receiver, String key, TagResolver... placeholders) {
-        String text = config.getString("messages." + language(receiver) + "." + key);
+        String language = language(receiver);
+        String text = custom.getString(language + "." + key, defaults.getString(language + "." + key));
         if (text == null) {
-            text = config.getString("messages." + FALLBACK + "." + key, key);
+            text = custom.getString(FALLBACK + "." + key, defaults.getString(FALLBACK + "." + key, key));
         }
         // Item names and lore are italic by default; the menu texts shouldn't be.
         return MiniMessage.miniMessage().deserialize(text, placeholders).decorationIfAbsent(TextDecoration.ITALIC, TextDecoration.State.FALSE);

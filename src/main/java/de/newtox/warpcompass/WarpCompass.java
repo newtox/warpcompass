@@ -7,6 +7,8 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.command.Command;
+import org.bukkit.configuration.InvalidConfigurationException;
+import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -23,6 +25,12 @@ import org.bukkit.persistence.PersistentDataType;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
@@ -44,7 +52,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
     public void onEnable() {
         saveDefaultConfig();
         compassKey = new NamespacedKey(this, "compass");
-        messages = new Messages(getConfig());
+        loadMessages();
         store = new WarpStore(new File(getDataFolder(), "warps.yml"), getLogger());
         tills = new TillStore(new File(getDataFolder(), "tills.yml"), getLogger());
         Bukkit.getPluginManager().registerEvents(this, this);
@@ -454,6 +462,25 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         messages.send(player, "icon-set", Messages.text("name", warp.name));
     }
 
+    /**
+     * Loads the texts: the ones in the jar, with the server owner's changes from messages.yml on top.
+     * The jar's texts are also written to messages-default.yml, so owners can see what they can change.
+     */
+    private void loadMessages() {
+        YamlConfiguration defaults = new YamlConfiguration();
+        try (Reader reader = new InputStreamReader(getResource("messages.yml"), StandardCharsets.UTF_8)) {
+            defaults.load(reader);
+            Files.copy(getResource("messages.yml"), getDataFolder().toPath().resolve("messages-default.yml"), StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException | InvalidConfigurationException e) {
+            getLogger().severe("Could not load the texts: " + e.getMessage());
+        }
+        messages = new Messages(YamlConfiguration.loadConfiguration(new File(getDataFolder(), "messages.yml")), defaults);
+        if (getConfig().isConfigurationSection("messages")) {
+            // Version 1.1.0 and older kept the texts in config.yml; they would hide every text update.
+            getLogger().info("The messages section in config.yml is no longer used. Texts are in messages-default.yml now; changes go into messages.yml.");
+        }
+    }
+
     /** Shows a guide page. Without a page it shows the start page with links to the others. */
     private void help(Player player, String page) {
         boolean admin = player.hasPermission("warpcompass.admin");
@@ -481,7 +508,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             return;
         }
         reloadConfig();
-        messages = new Messages(getConfig());
+        loadMessages();
         messages.send(player, "reloaded");
     }
 
