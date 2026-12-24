@@ -56,7 +56,7 @@ messages:
     described: "<green>Description of <name> changed."
     cost-set: "<green>Cost of <name> changed."
     icon-set: "<green>Icon of <name> changed."
-    hold-icon: "<red>Hold the item that should be the icon."
+    hold-icon: "<red>Hold the item that should be the icon, or name it: /warpmenu icon <name> <item>"
     name-taken: "<red>The name <name> is already taken."
     limit-reached: "<red>You can create at most <limit> points."
     unknown-point: "<red>There is no point called <name>."
@@ -81,7 +81,7 @@ messages:
       <gold><bold>Your own teleport points</bold>
       <gray>1. Stand where players should arrive.
       2. <aqua><click:suggest_command:'/warpmenu set '>/warpmenu set Name</click></aqua> creates a free point. With a cost: <white>/warpmenu set Name diamond 2</white>
-      3. Hold an item and run <white>/warpmenu icon Name</white> to use it as the icon.
+      3. <white>/warpmenu icon Name creeper_head</white> sets the icon. Without an item it takes the one in your hand.
       4. <white>/warpmenu describe Name text</white> adds a description.
       Use underscores for spaces: <white>My_Farm</white>.
       What others pay for your points goes into your till: <aqua><click:run_command:'/warpmenu collect'>/warpmenu collect</click></aqua>. Your own points are free for you.
@@ -108,7 +108,7 @@ messages:
       /warpmenu rename <name> <new name> – rename a point
       /warpmenu cost <name> <item> <amount> – set a cost (0 removes it)
       /warpmenu cost <name> free – make a point free
-      /warpmenu icon <name> – use the held item as icon
+      /warpmenu icon <name> [item] – set the icon (without item: the held one)
       /warpmenu describe <name> <text> – set the description
       /warpmenu payout <name> on|off – who gets the cost: you or nobody
       /warpmenu delete <name> – delete a point
@@ -146,7 +146,7 @@ messages:
     described: "<green>Beschreibung von <name> geändert."
     cost-set: "<green>Kosten von <name> geändert."
     icon-set: "<green>Symbol von <name> geändert."
-    hold-icon: "<red>Halte das Item in der Hand, das als Symbol dienen soll."
+    hold-icon: "<red>Halte das Item in der Hand, das als Symbol dienen soll, oder nenne es: /warpmenu icon <Name> <Item>"
     name-taken: "<red>Der Name <name> ist schon vergeben."
     limit-reached: "<red>Du kannst höchstens <limit> Punkte erstellen."
     unknown-point: "<red>Es gibt keinen Punkt namens <name>."
@@ -171,7 +171,7 @@ messages:
       <gold><bold>Eigene Teleportpunkte</bold>
       <gray>1. Stell dich dorthin, wo man ankommen soll.
       2. <aqua><click:suggest_command:'/warpmenu set '>/warpmenu set Name</click></aqua> legt einen kostenlosen Punkt an. Mit Kosten: <white>/warpmenu set Name diamond 2</white>
-      3. Item in die Hand nehmen und <white>/warpmenu icon Name</white> – das wird das Symbol.
+      3. <white>/warpmenu icon Name creeper_head</white> setzt das Symbol. Ohne Item nimmt es das in deiner Hand.
       4. <white>/warpmenu describe Name Text</white> setzt eine Beschreibung.
       Leerzeichen schreibst du als Unterstrich: <white>Meine_Farm</white>.
       Was andere für deine Punkte zahlen, landet in deiner Kasse: <aqua><click:run_command:'/warpmenu collect'>/warpmenu collect</click></aqua>. Deine eigenen Punkte sind für dich kostenlos.
@@ -198,7 +198,7 @@ messages:
       /warpmenu rename <Name> <neuer Name> – Punkt umbenennen
       /warpmenu cost <Name> <Item> <Anzahl> – Kosten setzen (0 entfernt sie)
       /warpmenu cost <Name> free – Punkt kostenlos machen
-      /warpmenu icon <Name> – Item in der Hand als Symbol nehmen
+      /warpmenu icon <Name> [Item] – Symbol setzen (ohne Item: das in der Hand)
       /warpmenu describe <Name> <Text> – Beschreibung setzen
       /warpmenu payout <Name> on|off – Kosten an dich oder an niemanden
       /warpmenu delete <Name> – Punkt löschen

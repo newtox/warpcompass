@@ -34,12 +34,12 @@ Stand where players should arrive and run:
 ```
 /warpmenu set Mobfarm diamond 2
 /warpmenu describe Mobfarm Cosmic's mob farm
-/warpmenu icon Mobfarm
+/warpmenu icon Mobfarm creeper_head
 ```
 
 Names are one word; write spaces as underscores, e.g. `Villager_Trade`. The menu shows them as spaces.
 
-The cost comes after the name, as pairs of item and amount, e.g. `diamond 2 iron_ingot 5`. Leave it out or write `free` for a free point. `icon` uses the item in your main hand.
+The cost comes after the name, as pairs of item and amount, e.g. `diamond 2 iron_ingot 5`. Leave it out or write `free` for a free point. `icon` takes any item name; without one it uses the item in your main hand. You don't need to own the item.
 
 Instead of your position you can give coordinates before the cost: `/warpmenu set Mobfarm -2300 64 -1700 diamond 2`. The point is then placed in the world you are in.
 
@@ -72,7 +72,7 @@ The points are saved in `plugins/WarpCompass/warps.yml`, the uncollected payment
 | `/warpmenu rename <name> <new name>` | creator or `warpcompass.admin` | Renames a point. Creator, place, cost, icon and description stay the same |
 | `/warpmenu cost <name> <item> <amount>` | creator or `warpcompass.admin` | Sets how many of one item a point costs. `0` removes that item from the cost |
 | `/warpmenu cost <name> free` | creator or `warpcompass.admin` | Makes a point free |
-| `/warpmenu icon <name>` | creator or `warpcompass.admin` | Uses the item in your main hand as the icon |
+| `/warpmenu icon <name> [item]` | creator or `warpcompass.admin` | Sets the icon to any item, e.g. `creeper_head`. Without an item it uses the one in your main hand |
 | `/warpmenu describe <name> <text>` | creator or `warpcompass.admin` | Sets the description shown in the menu |
 | `/warpmenu payout <name> on\|off` | creator or `warpcompass.admin` | Whether the cost of a point goes to its creator (`on`) or just disappears (`off`), e.g. for server points |
 | `/warpmenu delete <name>` | creator or `warpcompass.admin` | Deletes a point. Payments in the creator's till are kept |

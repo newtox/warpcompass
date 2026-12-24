@@ -140,7 +140,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             });
             case "rename" -> editWarp(player, args, 3, warp -> renameWarp(player, warp, args[2]));
             case "cost" -> editWarp(player, args, 3, warp -> setCost(player, warp, args));
-            case "icon" -> editWarp(player, args, 2, warp -> setIcon(player, warp));
+            case "icon" -> editWarp(player, args, 2, warp -> setIcon(player, warp, args.length > 2 ? args[2] : null));
             case "describe" -> editWarp(player, args, 2, warp -> {
                 warp.description = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
                 store.save();
@@ -179,7 +179,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             }
             return startingWith(names, args[1]);
         }
-        boolean itemPosition = sub.equals("cost") && args.length == 3
+        boolean itemPosition = (sub.equals("cost") || sub.equals("icon")) && args.length == 3
             || sub.equals("set") && args.length >= 3 && !isNumber(args[args.length - 1]) && (args.length - (args.length > 5 && isNumber(args[2]) ? 5 : 2)) % 2 == 1;
         if (itemPosition) {
             List<String> items = new ArrayList<>();
@@ -188,7 +188,9 @@ public final class WarpCompass extends JavaPlugin implements Listener {
                     items.add(material.getKey().getKey());
                 }
             }
-            items.add("free");
+            if (!sub.equals("icon")) {
+                items.add("free");
+            }
             return startingWith(items, args[args.length - 1]);
         }
         return List.of();
@@ -440,13 +442,14 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         messages.send(player, "renamed", Messages.text("old", oldName), Messages.text("name", newName));
     }
 
-    private void setIcon(Player player, Warp warp) {
-        Material held = player.getInventory().getItemInMainHand().getType();
-        if (held.isAir()) {
-            messages.send(player, "hold-icon");
+    /** Sets the icon to the named item, or to the item in the player's main hand if none is named. */
+    private void setIcon(Player player, Warp warp, String itemName) {
+        Material icon = itemName == null ? player.getInventory().getItemInMainHand().getType() : Material.matchMaterial(itemName);
+        if (icon == null || !icon.isItem() || icon.isAir()) {
+            messages.send(player, itemName == null ? "hold-icon" : "usage");
             return;
         }
-        warp.icon = held;
+        warp.icon = icon;
         store.save();
         messages.send(player, "icon-set", Messages.text("name", warp.name));
     }
