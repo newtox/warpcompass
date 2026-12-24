@@ -1,0 +1,23 @@
+name: WarpCompass
+version: '${version}'
+main: de.newtox.warpcompass.WarpCompass
+api-version: '26.1'
+description: A compass that opens a menu of teleport points, each with its own cost.
+author: newtox
+website: https://github.com/newtox/warpcompass
+commands:
+  warpmenu:
+    description: Opens the teleport menu and manages teleport points.
+    usage: /warpmenu [compass|set|delete|cost|icon|describe]
+    aliases: [wm]
+    permission: warpcompass.use
+permissions:
+  warpcompass.use:
+    description: Allows opening the menu and teleporting.
+    default: true
+  warpcompass.create:
+    description: Allows creating teleport points and changing your own.
+    default: true
+  warpcompass.admin:
+    description: Allows changing and deleting every point and ignores the limit per player.
+    default: op

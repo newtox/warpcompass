@@ -1,0 +1,383 @@
+package de.newtox.warpcompass;
+
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.JoinConfiguration;
+import org.bukkit.Bukkit;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.command.Command;
+import org.bukkit.command.CommandSender;
+import org.bukkit.entity.Player;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.block.Action;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Consumer;
+
+public final class WarpCompass extends JavaPlugin implements Listener {
+
+    private static final List<String> SUBCOMMANDS = List.of("compass", "set", "delete", "cost", "icon", "describe");
+
+    private NamespacedKey compassKey;
+    private WarpStore store;
+    private Messages messages;
+
+    @Override
+    public void onEnable() {
+        saveDefaultConfig();
+        compassKey = new NamespacedKey(this, "compass");
+        messages = new Messages(getConfig());
+        store = new WarpStore(new File(getDataFolder(), "warps.yml"), getLogger());
+        Bukkit.getPluginManager().registerEvents(this, this);
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (!player.hasPlayedBefore() && getConfig().getBoolean("give-on-first-join")) {
+            player.getInventory().addItem(compass(player));
+        }
+    }
+
+    @EventHandler
+    public void onInteract(PlayerInteractEvent event) {
+        if (event.getAction() != Action.RIGHT_CLICK_AIR && event.getAction() != Action.RIGHT_CLICK_BLOCK) {
+            return;
+        }
+        if (!isCompass(event.getItem())) {
+            return;
+        }
+        // Stops the click from also using the block, e.g. binding the compass to a lodestone.
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        if (player.hasPermission("warpcompass.use")) {
+            openMenu(player, 0);
+        }
+    }
+
+    @EventHandler
+    public void onMenuClick(InventoryClickEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof WarpMenu menu)) {
+            return;
+        }
+        // Cancelled for both inventories, so shift-clicks can't move items into the menu.
+        event.setCancelled(true);
+        if (event.getClickedInventory() != event.getView().getTopInventory() || !(event.getWhoClicked() instanceof Player player)) {
+            return;
+        }
+        if (event.getSlot() == WarpMenu.PREVIOUS_SLOT && event.getCurrentItem() != null && menu.warpAt(event.getSlot()) == null) {
+            openMenu(player, menu.page - 1);
+            return;
+        }
+        if (event.getSlot() == WarpMenu.NEXT_SLOT && event.getCurrentItem() != null && menu.warpAt(event.getSlot()) == null) {
+            openMenu(player, menu.page + 1);
+            return;
+        }
+        Warp warp = menu.warpAt(event.getSlot());
+        if (warp != null) {
+            player.closeInventory();
+            teleport(player, warp);
+        }
+    }
+
+    @EventHandler
+    public void onMenuDrag(InventoryDragEvent event) {
+        if (event.getView().getTopInventory().getHolder() instanceof WarpMenu) {
+            event.setCancelled(true);
+        }
+    }
+
+    @Override
+    public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
+        if (!(sender instanceof Player player)) {
+            messages.send(sender, "players-only");
+            return true;
+        }
+        if (args.length == 0) {
+            openMenu(player, 0);
+            return true;
+        }
+        switch (args[0].toLowerCase(Locale.ROOT)) {
+            case "compass" -> giveCompass(player);
+            case "set" -> setWarp(player, args);
+            case "delete" -> editWarp(player, args, 2, warp -> {
+                store.remove(warp.id);
+                messages.send(player, "deleted", Messages.text("name", warp.name));
+            });
+            case "cost" -> editWarp(player, args, 3, warp -> setCost(player, warp, args));
+            case "icon" -> editWarp(player, args, 2, warp -> setIcon(player, warp));
+            case "describe" -> editWarp(player, args, 2, warp -> {
+                warp.description = String.join(" ", Arrays.copyOfRange(args, 2, args.length));
+                store.save();
+                messages.send(player, "described", Messages.text("name", warp.name));
+            });
+            default -> messages.send(player, "usage");
+        }
+        return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command command, String label, String[] args) {
+        if (args.length == 1) {
+            return startingWith(SUBCOMMANDS, args[0]);
+        }
+        String sub = args[0].toLowerCase(Locale.ROOT);
+        if (args.length == 2 && List.of("delete", "cost", "icon", "describe").contains(sub)) {
+            List<String> names = new ArrayList<>();
+            for (Warp warp : store.all()) {
+                if (canEdit(sender, warp)) {
+                    names.add(warp.name);
+                }
+            }
+            return startingWith(names, args[1]);
+        }
+        boolean itemPosition = sub.equals("cost") && args.length == 3
+            || sub.equals("set") && args.length >= 3 && !isNumber(args[args.length - 1]) && (args.length - (args.length > 5 && isNumber(args[2]) ? 5 : 2)) % 2 == 1;
+        if (itemPosition) {
+            List<String> items = new ArrayList<>();
+            for (Material material : Material.values()) {
+                if (material.isItem() && !material.isLegacy()) {
+                    items.add(material.getKey().getKey());
+                }
+            }
+            items.add("free");
+            return startingWith(items, args[args.length - 1]);
+        }
+        return List.of();
+    }
+
+    private void openMenu(Player player, int page) {
+        if (store.all().isEmpty()) {
+            messages.send(player, "no-points");
+            return;
+        }
+        player.openInventory(new WarpMenu(player, store.all(), page, messages).getInventory());
+    }
+
+    /** Takes the cost from the player's inventory and teleports them, or tells them what is missing. */
+    private void teleport(Player player, Warp warp) {
+        List<Component> missing = new ArrayList<>();
+        for (Map.Entry<Material, Integer> entry : warp.cost.entrySet()) {
+            // Only plain items count, so a renamed or enchanted item is never used up by accident.
+            if (!player.getInventory().containsAtLeast(new ItemStack(entry.getKey()), entry.getValue())) {
+                missing.add(Component.text(entry.getValue() + "× ").append(Component.translatable(entry.getKey().translationKey())));
+            }
+        }
+        if (!missing.isEmpty()) {
+            messages.send(player, "missing-cost", Messages.component("items", Component.join(JoinConfiguration.commas(true), missing)));
+            return;
+        }
+        warp.cost.forEach((material, amount) -> player.getInventory().removeItem(new ItemStack(material, amount)));
+        player.teleportAsync(warp.location).thenAccept(success -> {
+            if (success) {
+                messages.send(player, "teleported", Messages.text("name", warp.name));
+            } else {
+                // Gives the cost back if another plugin blocked the teleport.
+                warp.cost.forEach((material, amount) -> player.getInventory().addItem(new ItemStack(material, amount)));
+                messages.send(player, "teleport-failed");
+            }
+        });
+    }
+
+    private void giveCompass(Player player) {
+        for (ItemStack item : player.getInventory().getContents()) {
+            if (isCompass(item)) {
+                messages.send(player, "has-compass");
+                return;
+            }
+        }
+        player.getInventory().addItem(compass(player));
+        messages.send(player, "got-compass");
+    }
+
+    /**
+     * Handles /warpmenu set <name> [x y z] [free | <item> <amount> ...].
+     * Without coordinates the point is placed where the player stands.
+     * Without a cost a new point is free and an existing one keeps its cost.
+     */
+    private void setWarp(Player player, String[] args) {
+        if (!player.hasPermission("warpcompass.create")) {
+            messages.send(player, "no-permission");
+            return;
+        }
+        if (args.length < 2) {
+            messages.send(player, "usage");
+            return;
+        }
+        String name = args[1];
+        String id = name.toLowerCase(Locale.ROOT);
+        Warp existing = store.get(id);
+        if (existing != null && !canEdit(player, existing)) {
+            messages.send(player, "name-taken", Messages.text("name", existing.name));
+            return;
+        }
+        int limit = getConfig().getInt("max-points-per-player");
+        if (existing == null && !player.hasPermission("warpcompass.admin") && store.countOwnedBy(player.getUniqueId()) >= limit) {
+            messages.send(player, "limit-reached", Messages.text("limit", String.valueOf(limit)));
+            return;
+        }
+
+        Location location = player.getLocation();
+        int next = 2;
+        if (args.length >= 5 && isNumber(args[2]) && isNumber(args[3]) && isNumber(args[4])) {
+            // Whole block coordinates point at the block's corner; +0.5 puts the player in its middle.
+            location = new Location(player.getWorld(), centre(args[2]), Double.parseDouble(args[3]), centre(args[4]), location.getYaw(), 0);
+            next = 5;
+        }
+        Map<Material, Integer> cost = parseCost(Arrays.copyOfRange(args, next, args.length));
+        if (cost == null) {
+            messages.send(player, "usage");
+            return;
+        }
+
+        if (existing != null) {
+            existing.location = location;
+            existing.name = name;
+            if (next < args.length) {
+                existing.cost.clear();
+                existing.cost.putAll(cost);
+            }
+            store.save();
+            messages.send(player, "moved", Messages.text("name", name));
+            return;
+        }
+        store.put(new Warp(id, name, player.getUniqueId(), player.getName(), location, Material.ENDER_PEARL, "", cost));
+        messages.send(player, cost.isEmpty() ? "created-free" : "created", Messages.text("name", name));
+    }
+
+    /**
+     * Reads a cost like "diamond 2 iron_ingot 5", or "free" for no cost.
+     *
+     * @return The items and amounts, empty for no cost, or null if the input is invalid.
+     */
+    private static Map<Material, Integer> parseCost(String[] tokens) {
+        Map<Material, Integer> cost = new LinkedHashMap<>();
+        if (tokens.length == 1 && tokens[0].equalsIgnoreCase("free")) {
+            return cost;
+        }
+        if (tokens.length % 2 != 0) {
+            return null;
+        }
+        for (int i = 0; i < tokens.length; i += 2) {
+            Material material = Material.matchMaterial(tokens[i]);
+            if (material == null || !material.isItem() || material.isAir() || !isNumber(tokens[i + 1])) {
+                return null;
+            }
+            int amount = (int) Double.parseDouble(tokens[i + 1]);
+            if (amount < 1 || amount > 64 * 36) {
+                return null;
+            }
+            cost.merge(material, amount, Integer::sum);
+        }
+        return cost;
+    }
+
+    /**
+     * Runs an edit on the point named in args[1], if the sender may change it.
+     *
+     * @param minArgs The number of arguments the subcommand needs, including the subcommand itself.
+     */
+    private void editWarp(Player player, String[] args, int minArgs, Consumer<Warp> edit) {
+        if (args.length < minArgs) {
+            messages.send(player, "usage");
+            return;
+        }
+        Warp warp = store.get(args[1].toLowerCase(Locale.ROOT));
+        if (warp == null) {
+            messages.send(player, "unknown-point", Messages.text("name", args[1]));
+            return;
+        }
+        if (!canEdit(player, warp)) {
+            messages.send(player, "not-yours", Messages.text("name", warp.name));
+            return;
+        }
+        edit.accept(warp);
+    }
+
+    /** Handles /warpmenu cost <name> <item> <amount>, where 0 removes the item, and /warpmenu cost <name> free. */
+    private void setCost(Player player, Warp warp, String[] args) {
+        if (args.length == 3 && args[2].equalsIgnoreCase("free")) {
+            warp.cost.clear();
+        } else {
+            Material material = args.length == 4 ? Material.matchMaterial(args[2]) : null;
+            int amount = args.length == 4 && isNumber(args[3]) ? (int) Double.parseDouble(args[3]) : -1;
+            if (material == null || !material.isItem() || material.isAir() || amount < 0 || amount > 64 * 36) {
+                messages.send(player, "usage");
+                return;
+            }
+            if (amount == 0) {
+                warp.cost.remove(material);
+            } else {
+                warp.cost.put(material, amount);
+            }
+        }
+        store.save();
+        messages.send(player, "cost-set", Messages.text("name", warp.name));
+    }
+
+    private void setIcon(Player player, Warp warp) {
+        Material held = player.getInventory().getItemInMainHand().getType();
+        if (held.isAir()) {
+            messages.send(player, "hold-icon");
+            return;
+        }
+        warp.icon = held;
+        store.save();
+        messages.send(player, "icon-set", Messages.text("name", warp.name));
+    }
+
+    private boolean canEdit(CommandSender sender, Warp warp) {
+        return sender.hasPermission("warpcompass.admin") || sender instanceof Player player && player.getUniqueId().equals(warp.owner);
+    }
+
+    private ItemStack compass(Player player) {
+        ItemStack item = new ItemStack(Material.COMPASS);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(messages.get(player, "compass-name"));
+        meta.lore(List.of(messages.get(player, "compass-lore")));
+        meta.setEnchantmentGlintOverride(true);
+        meta.getPersistentDataContainer().set(compassKey, PersistentDataType.BYTE, (byte) 1);
+        item.setItemMeta(meta);
+        return item;
+    }
+
+    private boolean isCompass(ItemStack item) {
+        return item != null && item.getType() == Material.COMPASS && item.hasItemMeta()
+            && item.getItemMeta().getPersistentDataContainer().has(compassKey);
+    }
+
+    private static double centre(String typed) {
+        double value = Double.parseDouble(typed);
+        return typed.contains(".") ? value : value + 0.5;
+    }
+
+    private static boolean isNumber(String text) {
+        try {
+            Double.parseDouble(text);
+            return true;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static List<String> startingWith(List<String> options, String typed) {
+        String prefix = typed.toLowerCase(Locale.ROOT);
+        return options.stream().filter(option -> option.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
+    }
+}
