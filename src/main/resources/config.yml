@@ -1,0 +1,94 @@
+# Give every new player a teleport compass on their first join.
+# Players who were already on the server get one with /warpmenu compass.
+give-on-first-join: true
+
+# How many points one player may create. Players with warpcompass.admin have no limit.
+max-points-per-player: 3
+
+# Texts use MiniMessage: https://docs.advntr.dev/minimessage/format.html
+# The language is picked by the player's game language; unknown languages and the console get "en".
+messages:
+  en:
+    compass-name: "<gold>Teleport compass"
+    compass-lore: "<gray>Right-click to choose a destination"
+    menu-title: "Teleport points"
+    menu-point: "<gold><name>"
+    menu-description: "<gray><text>"
+    menu-owner: "<dark_gray>Created by <owner>"
+    menu-free: "<green>Free"
+    menu-cost: "<yellow>Cost:"
+    menu-cost-line: "<gray>  <amount>× <item>"
+    menu-click: "<aqua>Click to teleport"
+    menu-previous: "<yellow>Previous page"
+    menu-next: "<yellow>Next page"
+    no-points: "<gray>There are no teleport points yet."
+    teleported: "<green>Teleported to <name>."
+    teleport-failed: "<red>The teleport was blocked. Your items were given back."
+    missing-cost: "<red>You still need: <items>"
+    got-compass: "<green>Here is your teleport compass."
+    has-compass: "<gray>You already have a teleport compass."
+    created: "<green>Point <name> created."
+    created-free: "<green>Point <name> created. It is free; set a cost with /warpmenu cost <name> <item> <amount>."
+    moved: "<green>Point <name> moved."
+    deleted: "<green>Point <name> deleted."
+    described: "<green>Description of <name> changed."
+    cost-set: "<green>Cost of <name> changed."
+    icon-set: "<green>Icon of <name> changed."
+    hold-icon: "<red>Hold the item that should be the icon."
+    name-taken: "<red>The name <name> is already taken."
+    limit-reached: "<red>You can create at most <limit> points."
+    unknown-point: "<red>There is no point called <name>."
+    not-yours: "<red>Only the creator can change <name>."
+    no-permission: "<red>You are not allowed to do that."
+    players-only: "Only players can use this command."
+    usage: |-
+      <gray>/warpmenu – open the menu
+      /warpmenu compass – get a new compass
+      /warpmenu set <name> [x y z] [free | <item> <amount> ...] – create or move a point
+      /warpmenu cost <name> <item> <amount> – set a cost (0 removes it)
+      /warpmenu cost <name> free – make a point free
+      /warpmenu icon <name> – use the held item as icon
+      /warpmenu describe <name> <text> – set the description
+      /warpmenu delete <name> – delete a point
+  de:
+    compass-name: "<gold>Teleport-Kompass"
+    compass-lore: "<gray>Rechtsklick, um ein Ziel zu wählen"
+    menu-title: "Teleportpunkte"
+    menu-point: "<gold><name>"
+    menu-description: "<gray><text>"
+    menu-owner: "<dark_gray>Erstellt von <owner>"
+    menu-free: "<green>Kostenlos"
+    menu-cost: "<yellow>Kosten:"
+    menu-cost-line: "<gray>  <amount>× <item>"
+    menu-click: "<aqua>Klicken zum Teleportieren"
+    menu-previous: "<yellow>Vorherige Seite"
+    menu-next: "<yellow>Nächste Seite"
+    no-points: "<gray>Es gibt noch keine Teleportpunkte."
+    teleported: "<green>Nach <name> teleportiert."
+    teleport-failed: "<red>Der Teleport wurde blockiert. Du hast deine Items zurückbekommen."
+    missing-cost: "<red>Dir fehlt noch: <items>"
+    got-compass: "<green>Hier ist dein Teleport-Kompass."
+    has-compass: "<gray>Du hast schon einen Teleport-Kompass."
+    created: "<green>Punkt <name> erstellt."
+    created-free: "<green>Punkt <name> erstellt. Er ist kostenlos; Kosten setzt du mit /warpmenu cost <name> <Item> <Anzahl>."
+    moved: "<green>Punkt <name> verschoben."
+    deleted: "<green>Punkt <name> gelöscht."
+    described: "<green>Beschreibung von <name> geändert."
+    cost-set: "<green>Kosten von <name> geändert."
+    icon-set: "<green>Symbol von <name> geändert."
+    hold-icon: "<red>Halte das Item in der Hand, das als Symbol dienen soll."
+    name-taken: "<red>Der Name <name> ist schon vergeben."
+    limit-reached: "<red>Du kannst höchstens <limit> Punkte erstellen."
+    unknown-point: "<red>Es gibt keinen Punkt namens <name>."
+    not-yours: "<red>Nur wer <name> erstellt hat, kann ihn ändern."
+    no-permission: "<red>Das darfst du nicht."
+    players-only: "Nur Spieler können diesen Befehl nutzen."
+    usage: |-
+      <gray>/warpmenu – Menü öffnen
+      /warpmenu compass – neuen Kompass holen
+      /warpmenu set <Name> [x y z] [free | <Item> <Anzahl> ...] – Punkt erstellen oder verschieben
+      /warpmenu cost <Name> <Item> <Anzahl> – Kosten setzen (0 entfernt sie)
+      /warpmenu cost <Name> free – Punkt kostenlos machen
+      /warpmenu icon <Name> – Item in der Hand als Symbol nehmen
+      /warpmenu describe <Name> <Text> – Beschreibung setzen
+      /warpmenu delete <Name> – Punkt löschen
