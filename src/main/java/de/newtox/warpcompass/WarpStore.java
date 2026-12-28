@@ -5,6 +5,7 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -20,9 +21,15 @@ import java.util.logging.Logger;
 /** Keeps all teleport points and saves them to warps.yml after every change. */
 final class WarpStore {
 
+    // Point IDs come from player-chosen names and may contain dots, which Bukkit would otherwise
+    // read as nested paths ("mobfarm_2.0" became mobfarm_2 -> 0).
+    private static final char PATH_SEPARATOR = '\u0001';
+
     private final File file;
     private final Logger log;
     private final Map<String, Warp> warps = new LinkedHashMap<>();
+    // Points whose world is not loaded are written back unchanged instead of being dropped on the next save.
+    private final Map<String, Map<String, Object>> unloaded = new LinkedHashMap<>();
 
     WarpStore(File file, Logger log) {
         this.file = file;
@@ -56,7 +63,8 @@ final class WarpStore {
     }
 
     void save() {
-        YamlConfiguration yaml = new YamlConfiguration();
+        YamlConfiguration yaml = newYaml();
+        unloaded.forEach(yaml::createSection);
         for (Warp warp : warps.values()) {
             ConfigurationSection section = yaml.createSection(warp.id);
             section.set("name", warp.name);
@@ -82,13 +90,24 @@ final class WarpStore {
     }
 
     private void load() {
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration yaml = newYaml();
+        if (file.exists()) {
+            try {
+                yaml.load(file);
+            } catch (IOException | InvalidConfigurationException e) {
+                log.severe("Could not read " + file.getName() + ": " + e.getMessage());
+                return;
+            }
+        }
         for (String id : yaml.getKeys(false)) {
             ConfigurationSection section = yaml.getConfigurationSection(id);
+            if (section == null) {
+                continue;
+            }
             World world = Bukkit.getWorld(section.getString("world", ""));
             if (world == null) {
-                // Keeps the point in the file in case the world is only missing for now.
                 log.warning("Skipping point '" + id + "': world " + section.getString("world") + " is not loaded");
+                unloaded.put(id, toMap(section));
                 continue;
             }
             Location location = new Location(world, section.getDouble("x"), section.getDouble("y"), section.getDouble("z"),
@@ -110,5 +129,20 @@ final class WarpStore {
             warp.payout = section.getBoolean("payout", true);
             warps.put(id, warp);
         }
+    }
+
+    private static YamlConfiguration newYaml() {
+        YamlConfiguration yaml = new YamlConfiguration();
+        yaml.options().pathSeparator(PATH_SEPARATOR);
+        return yaml;
+    }
+
+    private static Map<String, Object> toMap(ConfigurationSection section) {
+        Map<String, Object> map = new LinkedHashMap<>();
+        for (String key : section.getKeys(false)) {
+            Object value = section.get(key);
+            map.put(key, value instanceof ConfigurationSection child ? toMap(child) : value);
+        }
+        return map;
     }
 }
