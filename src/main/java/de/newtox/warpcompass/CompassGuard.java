@@ -8,6 +8,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
 import org.bukkit.event.inventory.InventoryType;
@@ -48,7 +49,9 @@ final class CompassGuard implements Listener {
     @EventHandler
     public void onClick(InventoryClickEvent event) {
         ItemStack hotbar = event.getHotbarButton() >= 0 ? event.getWhoClicked().getInventory().getItem(event.getHotbarButton()) : null;
-        boolean involvesCompass = isCompass.test(event.getCursor()) || isCompass.test(event.getCurrentItem()) || isCompass.test(hotbar);
+        // The swap key moves the item from the off hand, without a hotbar button.
+        ItemStack offHand = event.getClick() == ClickType.SWAP_OFFHAND ? event.getWhoClicked().getInventory().getItemInOffHand() : null;
+        boolean involvesCompass = isCompass.test(event.getCursor()) || isCompass.test(event.getCurrentItem()) || isCompass.test(hotbar) || isCompass.test(offHand);
         if (!involvesCompass) {
             return;
         }

@@ -2,6 +2,7 @@ package de.newtox.warpcompass;
 
 import org.bukkit.Material;
 import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.InvalidConfigurationException;
 import org.bukkit.configuration.file.YamlConfiguration;
 
 import java.io.File;
@@ -59,7 +60,15 @@ final class TillStore {
     }
 
     private void load() {
-        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(file);
+        YamlConfiguration yaml = new YamlConfiguration();
+        if (file.exists()) {
+            try {
+                yaml.load(file);
+            } catch (IOException | InvalidConfigurationException e) {
+                BrokenFile.keep(file, log, e);
+                return;
+            }
+        }
         for (String key : yaml.getKeys(false)) {
             Map<Material, Integer> items = new LinkedHashMap<>();
             ConfigurationSection section = yaml.getConfigurationSection(key);

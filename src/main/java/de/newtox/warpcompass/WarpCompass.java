@@ -255,7 +255,10 @@ public final class WarpCompass extends JavaPlugin implements Listener {
                 return;
             }
         }
-        player.getInventory().addItem(compass(player));
+        if (!player.getInventory().addItem(compass(player)).isEmpty()) {
+            messages.send(player, "inventory-full");
+            return;
+        }
         messages.send(player, "got-compass");
     }
 
@@ -436,7 +439,7 @@ public final class WarpCompass extends JavaPlugin implements Listener {
         messages.send(player, "cost-set", Messages.text("name", warp.name));
     }
 
-    /** Gives a point a new name and keeps its creator, place, cost, icon and description. */
+    /** Gives a point a new name and keeps its creator, place, cost, payout, icon and description. */
     private void renameWarp(Player player, Warp warp, String newName) {
         String newId = newName.toLowerCase(Locale.ROOT);
         Warp taken = store.get(newId);
@@ -445,8 +448,10 @@ public final class WarpCompass extends JavaPlugin implements Listener {
             return;
         }
         String oldName = warp.name;
+        Warp renamed = new Warp(newId, newName, warp.owner, warp.ownerName, warp.location, warp.icon, warp.description, warp.cost);
+        renamed.payout = warp.payout;
         store.remove(warp.id);
-        store.put(new Warp(newId, newName, warp.owner, warp.ownerName, warp.location, warp.icon, warp.description, warp.cost));
+        store.put(renamed);
         messages.send(player, "renamed", Messages.text("old", oldName), Messages.text("name", newName));
     }
 
@@ -564,8 +569,8 @@ public final class WarpCompass extends JavaPlugin implements Listener {
 
     private static boolean isNumber(String text) {
         try {
-            Double.parseDouble(text);
-            return true;
+            // parseDouble also accepts NaN and Infinity, which are no places to teleport to.
+            return Double.isFinite(Double.parseDouble(text));
         } catch (NumberFormatException e) {
             return false;
         }

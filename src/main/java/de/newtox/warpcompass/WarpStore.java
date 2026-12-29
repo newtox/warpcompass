@@ -95,7 +95,7 @@ final class WarpStore {
             try {
                 yaml.load(file);
             } catch (IOException | InvalidConfigurationException e) {
-                log.severe("Could not read " + file.getName() + ": " + e.getMessage());
+                BrokenFile.keep(file, log, e);
                 return;
             }
         }
